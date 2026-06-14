@@ -1,0 +1,36 @@
+<!-- Directory Browser Modal -->
+<div id="browser-modal" class="dialog">
+  <div class="dialog__backdrop" onclick="closeBrowserModal()"></div>
+  <div class="dialog__container">
+    <div class="dialog__header">
+      <h3 id="browser-modal-title" class="dialog__title">Select Directory</h3>
+      <button class="btn btn--secondary btn--sm btn--icon" onclick="closeBrowserModal()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    
+    <div class="dialog__body">
+      <div class="file-browser">
+        <div class="file-browser__nav">
+          <button id="browser-up-btn" class="btn btn--secondary btn--sm btn--icon" title="Go Up One Directory">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" />
+            </svg>
+          </button>
+          <div id="browser-path" class="file-browser__current-path">/Users/johnharms</div>
+        </div>
+        
+        <ul id="browser-list" class="file-browser__list">
+          <!-- Populated dynamically by app.js -->
+        </ul>
+      </div>
+    </div>
+    
+    <div class="dialog__footer">
+      <button class="btn btn--secondary" onclick="closeBrowserModal()">Cancel</button>
+      <button id="browser-confirm-btn" class="btn btn--primary">Select Current Folder</button>
+    </div>
+  </div>
+</div>

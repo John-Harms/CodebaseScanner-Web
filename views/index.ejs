@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('partials/head') %>
+</head>
+<body class="app">
+
+  <!-- Header -->
+  <header class="app__header">
+    <div class="logo">
+      <svg class="logo__icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25M9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75zm-.375 0h.008v.015h-.008V9.75zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75zm-.375 0h.008v.015h-.008V9.75z" />
+      </svg>
+      <h1 class="logo__text">Codebase Scanner</h1>
+    </div>
+  </header>
+
+  <!-- Main Area -->
+  <main class="app__main">
+    
+    <!-- Sidebar: Profiles & Settings -->
+    <aside class="app__sidebar">
+      
+      <!-- Section: Profiles -->
+      <section class="sidebar-section">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="sidebar-section__title">Profiles</h2>
+          <button class="btn btn--secondary btn--sm" onclick="promptCreateProfile()">+ New</button>
+        </div>
+        <ul id="profile-list" class="profile-list">
+          <% for(let name in profiles) { %>
+            <li class="profile-list__item <%= name === lastActiveProfileName ? 'profile-list__item--active' : '' %>" 
+                onclick="selectProfile('<%= name %>')" 
+                data-profile-name="<%= name %>">
+              <span class="profile-list__name"><%= name %></span>
+              <div class="profile-list__actions">
+                <button class="btn btn--danger btn--sm btn--icon" onclick="deleteProfile(event, '<%= name %>')" title="Delete Profile">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.24 9m4.788 0L12 7.605M13.65 19.4a15.018 15.018 0 01-10.7 0m10.7 0a15.018 15.018 0 001.4-5.905m-11.4 0A15.018 15.018 0 004 13.5V7.605m6.25-3.605a1.25 1.25 0 011.25-1.25h1.5a1.25 1.25 0 011.25 1.25M6.25 4h11.5" />
+                  </svg>
+                </button>
+              </div>
+            </li>
+          <% } %>
+        </ul>
+      </section>
+
+      <!-- Section: Settings -->
+      <section class="sidebar-section">
+        <h2 class="sidebar-section__title">Scan Settings</h2>
+        
+        <!-- Scan Directory -->
+        <div class="field">
+          <label class="field__label">Scan Directory</label>
+          <div class="field__input-group">
+            <input type="text" id="scan-dir" class="field__input" placeholder="Select project root...">
+            <button class="btn btn--secondary" onclick="browseFolder('scan-dir')">Browse</button>
+          </div>
+        </div>
+
+        <!-- Hidden Save File Path for Profile Compatibility -->
+        <input type="hidden" id="save-file">
+
+        <!-- Ignore Rules File -->
+        <div class="field">
+          <label class="field__label">Ignore File (.scanIgnore)</label>
+          <div class="field__input-group">
+            <input type="text" id="rules-file" class="field__input" placeholder="Select ignore file...">
+            <button class="btn btn--secondary" onclick="browseFile('rules-file')">Browse</button>
+          </div>
+          <div id="rules-file-status" class="flex items-center justify-between mt-1 text-[11px] hidden">
+            <span id="rules-status-text" class="text-amber-400">⚠️ File does not exist on disk</span>
+            <button id="create-rules-btn" class="btn btn--secondary btn--sm py-0.5 px-2 text-[10px]" onclick="createRulesFileOnDisk()">Create File</button>
+          </div>
+        </div>
+
+        <!-- Filter Mode -->
+        <div class="field">
+          <label class="field__label">Filter Mode</label>
+          <select id="filter-mode" class="field__select">
+            <option value="blacklist">Blacklist (Ignore listed items)</option>
+            <option value="whitelist">Whitelist (ONLY scan listed items)</option>
+          </select>
+        </div>
+
+        <!-- Checkbox: Tree -->
+        <div class="field">
+          <label class="field__checkbox-label">
+            <input type="checkbox" id="generate-tree" class="field__checkbox" checked>
+            Generate Directory Tree in output
+          </label>
+        </div>
+
+        <!-- Save button -->
+        <button class="btn btn--primary w-full mt-2" onclick="saveActiveProfile()">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4 mr-1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+          Save Profile Settings
+        </button>
+      </section>
+    </aside>
+
+    <!-- Content Area: Panels / Tabs -->
+    <section class="app__content">
+      <div class="workspace-layout">
+        
+        <!-- Tabs -->
+        <nav class="workspace-layout__tabs">
+          <div id="tab-explorer" class="workspace-layout__tab workspace-layout__tab--active" onclick="switchTab('explorer')">Directory Explorer</div>
+          <div id="tab-rules" class="workspace-layout__tab" onclick="switchTab('rules')">Ignore Rules (.scanIgnore)</div>
+        </nav>
+
+        <!-- Tab Panes -->
+        <div class="workspace-layout__panes">
+          
+          <!-- Pane: Directory Explorer -->
+          <div id="pane-explorer" class="workspace-layout__pane workspace-layout__pane--active">
+            <div class="explorer">
+              <div class="explorer__header">
+                <span class="explorer__title">Codebase Tree Explorer</span>
+                <div class="flex items-center gap-2">
+                  <button id="show-hidden-btn" class="btn btn--secondary btn--sm" onclick="toggleShowHiddenDirs()" title="Show folders that are in the Tree Blacklist">👁 Show Blacklisted</button>
+                  <button class="btn btn--secondary btn--sm btn--icon" onclick="reloadTreeExplorer()" title="Reload Explorer Tree">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="explorer__body">
+                <p class="text-xs text-slate-400 mb-3 px-1">
+                  Manage ignore rules directly from the tree structure: toggle <strong>Scan Rule</strong> to ignore/include paths, or toggle <strong>Tree Blacklist</strong> to exclude subfolders from the output tree outline.
+                </p>
+                <div class="tree-header-grid mb-1">
+                  <span>Name</span>
+                  <span class="text-center">Scan Rule</span>
+                  <span class="text-center">Tree Blacklist</span>
+                  <span class="text-right">Tokens</span>
+                </div>
+                <ul id="tree-root" class="tree">
+                  <li class="text-sm italic text-gray-500 p-3">Please select a valid Scan Directory to populate the tree view.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pane: Ignore Rules List -->
+          <div id="pane-rules" class="workspace-layout__pane">
+            <div class="rules-panel">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-200">Active Rules List</h3>
+                <div class="flex gap-2">
+                  <button class="btn btn--secondary btn--sm" onclick="addRulePrompt('file')">+ Ignore File</button>
+                  <button class="btn btn--secondary btn--sm" onclick="addRulePrompt('folder')">+ Ignore Folder</button>
+                  <button class="btn btn--secondary btn--sm" onclick="loadDefaultRules()">Load Defaults</button>
+                  <button class="btn btn--primary btn--sm" onclick="saveRulesFile()">Save Ignore File</button>
+                </div>
+              </div>
+              
+              <ul id="rules-list" class="rules-panel__list">
+                <div class="rules-panel__empty">Select or load an ignore rules file to display active rules.</div>
+              </ul>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="app__footer">
+    <div class="status-bar">
+      <!-- Status Text -->
+      <span id="status-text" class="status-bar__text">Ready</span>
+
+      <!-- Progress Bar -->
+      <div id="progress-container" class="status-bar__progress-container">
+        <div id="progress-bar" class="status-bar__progress-bar"></div>
+      </div>
+
+      <!-- Token Metrics / Scanning Details -->
+      <div class="status-bar__meta">
+        <div id="metric-files" class="status-bar__badge" title="Scanned / Total Files">Files: 0/0</div>
+        <div id="metric-tokens" class="status-bar__badge status-bar__badge--accent" title="Estimated GPT Tokens for codebase text context">Tokens: 0</div>
+        <button id="run-scan-btn" class="btn btn--accent" onclick="triggerScan()">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4 mr-1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+          </svg>
+          Run Scan
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scan Result Modal -->
+  <div id="result-modal" class="dialog">
+    <div class="dialog__backdrop" onclick="closeResultModal()"></div>
+    <div class="dialog__container dialog__container--large">
+      <div class="dialog__header">
+        <h3 class="dialog__title">Scan Complete!</h3>
+        <button class="btn btn--secondary btn--sm btn--icon" onclick="closeResultModal()">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      
+      <div class="dialog__body text-center p-6 flex flex-col items-center">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-950/50 text-emerald-400 border border-emerald-800/30 mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+        </div>
+        <h4 class="text-base font-bold mb-1">Codebase Context Generated</h4>
+        <p class="text-slate-400 text-xs mb-4">Your project context file has been successfully constructed. You can preview and edit it below.</p>
+        
+        <div class="grid grid-cols-2 gap-4 w-full mb-3">
+          <div class="bg-slate-950 p-3 border border-slate-800 rounded-lg">
+            <div class="text-[9px] text-slate-500 font-bold uppercase mb-0.5">Total Tokens</div>
+            <div id="result-tokens" class="text-xl font-bold text-violet-300">0</div>
+          </div>
+          <div class="bg-slate-950 p-3 border border-slate-800 rounded-lg">
+            <div class="text-[9px] text-slate-500 font-bold uppercase mb-0.5">Scanned Files</div>
+            <div id="result-files" class="text-xl font-bold text-emerald-400">0</div>
+          </div>
+        </div>
+
+        <div class="w-full flex flex-col items-start gap-1">
+          <label class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Preview & Edit Context Output</label>
+          <textarea id="result-preview" class="w-full h-80 bg-slate-950 text-slate-300 border border-slate-800 rounded-lg p-3 font-mono text-xs focus:outline-none focus:border-violet-500 resize-y" placeholder="Loading preview..."></textarea>
+        </div>
+      </div>
+      
+      <div class="dialog__footer">
+        <button class="btn btn--secondary" onclick="closeResultModal()">Close</button>
+        <button class="btn btn--primary" onclick="copyScanToClipboard()">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 mr-1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002-2.25V5.25A2.25 2.25 0 0018 3H6a2.25 2.25 0 00-2 2.25v13.5A2.25 2.25 0 006 21h12z" />
+          </svg>
+          Copy to Clipboard
+        </button>
+        <button id="result-download-btn" class="btn btn--accent" onclick="downloadScanResult()">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 mr-1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          Download Markdown
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Browser Modals & Toast -->
+  <%- include('partials/browser_modal') %>
+  
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Client JavaScript -->
+  <script src="/js/app.js"></script>
+</body>
+</html>
